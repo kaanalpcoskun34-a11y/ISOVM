@@ -1,0 +1,223 @@
+<!DOCTYPE html>
+<html lang="tr">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1,maximum-scale=1,user-scalable=no,viewport-fit=cover">
+<meta name="theme-color" content="#05080f">
+<link rel="icon" href="data:,">
+<title>Veritak OS 0.10</title>
+<link rel="stylesheet" href="css/veritak.css">
+</head>
+<body data-theme="dark" data-wall="0">
+
+<!-- Açılış -->
+<div id="boot" class="boot">
+  <div class="boot-mark">
+    <svg viewBox="0 0 100 100" aria-hidden="true">
+      <path class="m1" d="M16 18 L50 84 L84 18"/>
+      <path class="m2" d="M32 18 L50 52 L68 18"/>
+    </svg>
+  </div>
+  <div class="boot-title">VERITAK</div>
+  <div class="boot-sub">OS 0.10 · açılıyor</div>
+  <div class="boot-bar"><i id="bootBar"></i></div>
+  <div class="boot-log" id="bootLog"></div>
+</div>
+
+<!-- Ana sistem -->
+<div id="os" class="os">
+  <header class="statusbar" id="statusbar">
+    <button class="sb-brand" data-act="home" aria-label="Ana ekran">
+      <span class="sb-logo">V</span><span class="sb-title" id="sbTitle">Ana ekran</span>
+    </button>
+    <button class="sb-clock" data-act="drawer" aria-label="Kontrol merkezi">
+      <b data-bind="clock">--:--</b><span data-bind="date"></span>
+    </button>
+    <div class="sb-right">
+      <span class="sb-temp" data-bind="outside">14°</span>
+      <span class="sb-ico" data-icon="wifi" data-show="wifi"></span>
+      <span class="sb-ico" data-icon="bt" data-show="bt"></span>
+      <span class="sb-ico" data-icon="lock" data-show="carLocked"></span>
+      <span class="sb-ico" data-icon="unlock" data-show="!carLocked"></span>
+      <button class="sb-batt" data-open="energy" aria-label="Enerji">
+        <span class="sb-batt-body"><i data-var="soc"></i></span>
+        <b data-bind="socT">82%</b><span class="sb-range" data-bind="range">392 km</span>
+      </button>
+    </div>
+  </header>
+
+  <main class="screen">
+    <section id="home" class="home">
+      <aside class="dock" aria-label="Uygulamalar">
+        <button class="dock-item" data-open="nav"><span class="dock-ico" data-icon="nav" style="--c:#36c2ff"></span><span>Navigasyon</span></button>
+        <button class="dock-item" data-open="music"><span class="dock-ico" data-icon="music" style="--c:#ff7ab6"></span><span>Müzik</span></button>
+        <button class="dock-item" data-open="phone"><span class="dock-ico" data-icon="phone" style="--c:#3ddc97"></span><span>Telefon</span></button>
+        <button class="dock-item" data-open="climate"><span class="dock-ico" data-icon="climate" style="--c:#ff9f5a"></span><span>Klima</span></button>
+        <button class="dock-item" data-open="energy"><span class="dock-ico" data-icon="energy" style="--c:#3ddc97"></span><span>Enerji</span></button>
+        <button class="dock-item" data-open="car"><span class="dock-ico" data-icon="car" style="--c:#8fa6ff"></span><span>Araç</span></button>
+        <button class="dock-item" data-open="drive"><span class="dock-ico" data-icon="drive" style="--c:#ff5c8a"></span><span>Sürüş</span></button>
+        <button class="dock-item" data-open="camera"><span class="dock-ico" data-icon="camera" style="--c:#9aa4b8"></span><span>Kamera</span></button>
+        <button class="dock-item" data-open="settings"><span class="dock-ico" data-icon="settings" style="--c:#94a3b8"></span><span>Ayarlar</span></button>
+        <button class="dock-item" data-act="apps"><span class="dock-ico" data-icon="grid" style="--c:#64748b"></span><span>Tümü</span></button>
+      </aside>
+
+      <div class="tiles">
+        <article class="tile t-car" data-open="car">
+          <header class="tile-h"><h3>Araç</h3><span class="pill" data-bind="gear">P</span></header>
+          <div class="car-stage" id="homeCar"></div>
+          <div class="car-foot">
+            <span>Kilit <b data-bind="lockT">Kilitli</b></span>
+            <span>Sentry <b data-bind="sentryT">Kapalı</b></span>
+            <span>Odo <b data-bind="odo">12.841 km</b></span>
+          </div>
+        </article>
+
+        <article class="tile t-climate" data-open="climate">
+          <header class="tile-h"><h3>Klima</h3><span class="pill" data-bind="hvacT">Açık</span></header>
+          <div class="climate-big"><b data-bind="drvT">21,5°</b><span>Sürücü · kabin <span data-bind="cabinT">21°</span></span></div>
+          <div class="climate-meta">
+            <div><small>Fan</small><b data-bind="fanT">3</b></div>
+            <div><small>Dış hava</small><b data-bind="outside">14°</b></div>
+            <div><small>Hava kalitesi</small><b data-bind="aqiT">İyi</b></div>
+          </div>
+          <div class="chips-row">
+            <span class="chip" data-bind="modeT">Oto</span>
+            <span class="chip" data-bind="seatT">Koltuk kapalı</span>
+          </div>
+        </article>
+
+        <article class="tile t-energy" data-open="energy">
+          <header class="tile-h"><h3>Enerji</h3><span class="pill" data-bind="chargeT">Bağlı değil</span></header>
+          <div class="energy-row">
+            <div class="ring">
+              <svg viewBox="0 0 120 120"><circle class="ring-bg" cx="60" cy="60" r="54"/><circle class="ring-fg" cx="60" cy="60" r="54" data-var="soc"/></svg>
+              <b data-bind="socT">82%</b>
+            </div>
+            <div class="energy-info">
+              <div><small>Tahmini menzil</small><b data-bind="range">392 km</b></div>
+              <div><small>Anlık güç</small><b data-bind="powerT">0,4 kW</b></div>
+            </div>
+          </div>
+        </article>
+
+        <article class="tile t-music" data-open="music">
+          <div class="cover" data-var="trkHue"><span data-icon="music"></span></div>
+          <div class="trk">
+            <small data-bind="trkSrc">Duraklatıldı</small>
+            <b data-bind="trkTitle">Gece Yolculuğu</b>
+            <span data-bind="trkArtist">Mavi Kanal</span>
+          </div>
+          <div class="trk-bar"><i data-var="trkPct"></i></div>
+        </article>
+
+        <article class="tile t-nav" data-open="nav">
+          <header class="tile-h"><h3>Navigasyon</h3><span class="pill" data-bind="navEta">Rota yok</span></header>
+          <div class="nav-line"><b data-bind="navDest">Hedef seçin</b><span data-bind="navInfo">Ev, iş veya şarj istasyonu</span></div>
+          <svg class="nav-mini" viewBox="0 0 240 60" aria-hidden="true">
+            <path class="mini-road" d="M0 44 H70 V20 H150 V40 H240"/>
+            <path class="mini-route" d="M8 44 H70 V20 H150"/>
+            <circle class="mini-dot" cx="150" cy="40" r="5"/>
+            <circle class="mini-car" cx="8" cy="44" r="5"/>
+          </svg>
+        </article>
+      </div>
+    </section>
+
+    <section id="appHost" class="app-host hidden"></section>
+  </main>
+
+  <nav class="bottombar" id="bottombar" aria-label="Hızlı denetimler">
+    <div class="bb-group">
+      <button class="bb-btn" data-act="drvDown" aria-label="Sürücü sıcaklığını azalt"><span data-icon="minus"></span></button>
+      <div class="bb-val"><small>Sürücü</small><b data-bind="drvT">21,5°</b></div>
+      <button class="bb-btn" data-act="drvUp" aria-label="Sürücü sıcaklığını artır"><span data-icon="plus"></span></button>
+      <button class="bb-btn" data-act="seatD" aria-label="Koltuk ısıtma"><span data-icon="heat"></span><em data-bind="seatDT"></em></button>
+      <button class="bb-btn" data-act="fanUp" aria-label="Fan hızı"><span data-icon="fan"></span><em data-bind="fanT">3</em></button>
+    </div>
+    <div class="bb-group bb-media">
+      <button class="bb-btn" data-act="prev" aria-label="Önceki"><span data-icon="prev"></span></button>
+      <button class="bb-btn bb-play" data-act="play" aria-label="Oynat veya duraklat">
+        <span data-show="trkPlaying" data-icon="pause"></span><span data-show="!trkPlaying" data-icon="play"></span>
+      </button>
+      <button class="bb-btn" data-act="next" aria-label="Sonraki"><span data-icon="next"></span></button>
+      <div class="bb-track"><b data-bind="trkTitle">Gece Yolculuğu</b><span data-bind="trkArtist">Mavi Kanal</span></div>
+    </div>
+    <div class="bb-group">
+      <button class="bb-btn" data-act="apps" aria-label="Tüm uygulamalar"><span data-icon="grid"></span></button>
+      <button class="bb-btn" data-act="home" aria-label="Ana ekran"><span data-icon="home"></span></button>
+      <button class="bb-btn" data-act="back" aria-label="Geri"><span data-icon="back"></span></button>
+      <button class="bb-btn" data-act="switch" aria-label="Son uygulamalar"><span data-icon="layers"></span></button>
+    </div>
+  </nav>
+</div>
+
+<!-- Kontrol merkezi -->
+<div id="drawer" class="drawer" aria-label="Kontrol merkezi">
+  <div class="drawer-head">
+    <div class="drawer-clock"><b data-bind="clock">--:--</b><span data-bind="date"></span></div>
+    <div class="app-actions"><button class="btn ghost" data-act="closeDrawer"><span data-icon="x"></span><span>Kapat</span></button></div>
+  </div>
+  <div class="drawer-body" id="drawerBody"></div>
+</div>
+
+<!-- Son uygulamalar -->
+<div id="switcher" class="switcher hidden"></div>
+
+<!-- Tüm uygulamalar -->
+<div id="sheet" class="sheet hidden">
+  <div class="sheet-head">
+    <h2>Tüm uygulamalar</h2>
+    <button class="btn ghost" data-act="closeSheet">Kapat</button>
+  </div>
+  <div class="sheet-grid" id="sheetGrid"></div>
+</div>
+
+<!-- Kilit ekranı -->
+<div id="lock" class="lock hidden">
+  <div class="lock-clock">
+    <div class="lock-time" data-bind="clock">--:--</div>
+    <div class="lock-date" data-bind="date"></div>
+  </div>
+  <div class="lock-user">
+    <span class="avatar" data-bind="profInit">K</span>
+    <div><b data-bind="profName">Kaan</b><small data-bind="lockStatus">Araç kilitli</small></div>
+  </div>
+  <div class="lock-area">
+    <div class="slider-track" id="lockSlider">
+      <div class="slider-fill"></div>
+      <div class="slider-knob" id="lockKnob"><span data-icon="chevron"></span></div>
+      <span class="slider-text">Açmak için kaydırın</span>
+    </div>
+    <div class="pin hidden" id="lockPin">
+      <div class="pin-dots" id="pinDots"></div>
+      <div class="pin-pad" id="pinPad"></div>
+    </div>
+  </div>
+  <div class="lock-foot"><span data-bind="lockStatus2">Sentry kapalı</span><span>Veritak OS 0.10</span></div>
+</div>
+
+<!-- Ekran koruyucu -->
+<div id="saver" class="saver hidden">
+  <div class="saver-clock" data-bind="clock">--:--</div>
+  <div class="saver-date" data-bind="date"></div>
+  <small>Devam etmek için dokunun</small>
+</div>
+
+<div id="toasts" class="toasts" aria-live="polite"></div>
+<div id="dim" class="dim"></div>
+
+<script src="js/icons.js"></script>
+<script src="js/kernel.js"></script>
+<script src="js/vehicle.js"></script>
+<script src="js/home.js"></script>
+<script src="js/apps-car.js"></script>
+<script src="js/apps-media.js"></script>
+<script>
+  // Simgeleri data-icon işaretli yerlere yerleştir, sonra çekirdeği başlat.
+  document.querySelectorAll('[data-icon]').forEach(function (el) {
+    el.innerHTML = Veritak.icon(el.getAttribute('data-icon'));
+  });
+  Veritak.init();
+</script>
+</body>
+</html>
