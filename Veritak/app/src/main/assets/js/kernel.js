@@ -39,6 +39,15 @@
     return d.getDate() + ' ' + V.MONTHS[d.getMonth()] + ' ' + V.DAYS[d.getDay()];
   };
 
+  /* ---------- birim yardımcıları (simülasyon değerleri km ve km/s tutulur) ---------- */
+  var KM_MIL = 0.621371;
+  V.isMil = function () { return V.settings.unit === 'mil'; };
+  V.distNum = function (km) { return V.isMil() ? km * KM_MIL : km; };
+  V.distU = function () { return V.isMil() ? 'mil' : 'km'; };
+  V.dist = function (km, d) { return V.fmt(V.distNum(km), d == null ? 1 : d) + ' ' + V.distU(); };
+  V.speedNum = function (kmh) { return V.isMil() ? kmh * KM_MIL : kmh; };
+  V.speedU = function () { return V.isMil() ? 'mph' : 'km/s'; };
+
   /* ---------- olay yolu ---------- */
   var bus = {};
   V.on = function (ev, fn) { (bus[ev] = bus[ev] || []).push(fn); return function () { V.off(ev, fn); }; };
@@ -65,9 +74,10 @@
   /* ---------- ayarlar ---------- */
   var DEF = {
     theme: 'dark', accent: '#36d6ff', wallpaper: 0, textScale: 1, animations: true,
-    nightMode: false, brightness: 90, volume: 45, sound: 'balanced', chime: true,
-    clock24: true, unit: 'km', autoLockMin: 5, pin: '', screensaver: false,
-    driveMode: 'standard', regen: 2, laneAssist: true, speedWarn: true, autoPark: false, followDist: 3,
+    nightMode: false, nightAuto: false, brightness: 90, volume: 45, sound: 'balanced', chime: true, uiSounds: false,
+    clock24: true, unit: 'km', autoLockMin: 5, pin: '', screensaver: false, radius: 1,
+    driveMode: 'standard', regen: 2, laneAssist: true, speedWarn: true, speedLimitWarn: 120, traffic: true,
+    autoPark: false, followDist: 3,
     wifi: true, wifiNet: 'Veritak-Hotspot', bt: true,
     devices: [{ n: 'Telefonum', on: true }, { n: 'Kulaklık', on: false }, { n: 'Akıllı saat', on: false }],
     profile: 'kaan',
@@ -76,7 +86,10 @@
       ayse: { name: 'Ayşe', color: '#ff7ab6', seat: 1, temp: 22.5, mode: 'Oto' },
       misafir: { name: 'Misafir', color: '#ffb938', seat: 0, temp: 21, mode: 'Kafa' }
     },
-    scheduledCharge: false, scheduledAt: '23:00', offPeak: true, chargeLimit: 80
+    scheduledCharge: false, scheduledAt: '23:00', offPeak: true, chargeLimit: 80,
+    // Ana ekran tepsisi ve görsel efektler
+    dockPos: 'alt', dockApps: null, dockOff: [], dockDot: true,
+    curve: 'yumusak', shadows: 2, glow: true, gloss: true, glass: true, ambient: true, ripple: true, tween: true
   };
   V.DEFAULT_SETTINGS = DEF;
   V.settings = Object.assign(V.clone(DEF), V.load('settings', {}));
@@ -93,12 +106,60 @@
     var s = V.settings, de = document.documentElement, b = document.body;
     b.setAttribute('data-theme', s.nightMode ? 'night' : s.theme);
     b.setAttribute('data-wall', String(s.wallpaper));
+    b.setAttribute('data-curve', s.curve);
+    b.setAttribute('data-shadow', String(s.shadows));
     b.classList.toggle('no-anim', !s.animations);
+    b.classList.toggle('fx-glow', !!s.glow);
+    b.classList.toggle('fx-gloss', !!s.gloss);
+    b.classList.toggle('fx-noglass', !s.glass);
+    b.classList.toggle('fx-noambient', !s.ambient);
+    b.classList.toggle('fx-noripple', !s.ripple);
     de.style.setProperty('--accent', s.accent);
     de.style.setProperty('--accent-rgb', V.hex2rgb(s.accent));
     de.style.setProperty('--ts', String(s.textScale));
+    de.style.setProperty('--rs', String(s.radius));
     var dim = V.$('#dim');
     if (dim) dim.style.opacity = String(((100 - s.brightness) / 100) * 0.8);
+  };
+
+  /* ---------- sayısal yumuşatma (data-num + data-fmt) ---------- */
+  V.FMT = {
+    int: function (x) { return String(Math.round(x)); },
+    pct: function (x) { return Math.round(x) + '%'; },
+    spd: function (x) { return String(Math.round(V.speedNum(x))); },
+    d1: function (x) { return V.fmt(x, 1); }
+  };
+  var tweening = [], tweenOn = false;
+  function paintNum(el) {
+    var st = el._tw;
+    if (!st) return;
+    var t = (V.FMT[st.fmt] || V.FMT.int)(st.cur);
+    if (el.textContent !== t) el.textContent = t;
+  }
+  function tweenFrame() {
+    tweenOn = false;
+    tweening = tweening.filter(function (el) {
+      var st = el._tw;
+      if (!st || !el.isConnected) return false;
+      var d = st.to - st.cur;
+      st.cur = Math.abs(d) < 0.05 ? st.to : st.cur + d * 0.18;
+      paintNum(el);
+      return st.cur !== st.to;
+    });
+    if (tweening.length) { tweenOn = true; requestAnimationFrame(tweenFrame); }
+  }
+  V.tweenSet = function (el, to) {
+    var fmt = el.getAttribute('data-fmt') || 'int';
+    var st = el._tw;
+    if (!st || !V.settings.tween || !V.settings.animations) {
+      el._tw = { cur: to, to: to, fmt: fmt };
+      paintNum(el);
+      return;
+    }
+    st.to = to;
+    st.fmt = fmt;
+    if (st.cur !== to && tweening.indexOf(el) < 0) tweening.push(el);
+    if (!tweenOn && tweening.length) { tweenOn = true; requestAnimationFrame(tweenFrame); }
   };
 
   /* ---------- bağlama (data-bind / data-var / data-on / data-show) ---------- */
@@ -117,6 +178,10 @@
       if (!f) return;
       var v = f(), t = (v === undefined || v === null) ? '' : String(v);
       if (el.textContent !== t) el.textContent = t;
+    });
+    V.$$('[data-num]', r).forEach(function (el) {
+      var f = B[el.getAttribute('data-num')];
+      if (f) V.tweenSet(el, Number(f()) || 0);
     });
     V.$$('[data-var]', r).forEach(function (el) {
       var f = B[el.getAttribute('data-var')];
@@ -142,7 +207,7 @@
   V.notes = V.load('notes', []);
   V.notify = function (title, body, o) {
     o = o || {};
-    var n = { id: V.uid(), title: title, body: body || '', app: o.app || 'Sistem', icon: o.icon || 'bell', t: Date.now() };
+    var n = { id: V.uid(), title: title, body: body || '', app: o.app || 'Sistem', icon: o.icon || 'bell', t: Date.now(), sfx: o.sfx };
     V.notes.unshift(n);
     if (V.notes.length > 40) V.notes.length = 40;
     V.save('notes', V.notes);
@@ -158,6 +223,7 @@
     el.className = 'toast';
     el.innerHTML = V.icon(n.icon || 'bell') + '<div><b>' + V.esc(n.title) + '</b><span>' + V.esc(n.body || '') + '</span></div>';
     host.appendChild(el);
+    if (V.fx) V.fx.sfx(n.sfx || 'chime');
     while (host.children.length > 3) host.removeChild(host.firstChild);
     setTimeout(function () {
       el.classList.add('out');
@@ -445,6 +511,7 @@
     if (!V.locked) return;
     V.locked = false;
     V.lastAct = Date.now();
+    if (V.fx) V.fx.sfx('unlock');
     var el = V.$('#lock');
     el.classList.add('leaving');
     setTimeout(function () { el.classList.add('hidden'); el.classList.remove('leaving'); }, 420);
@@ -502,11 +569,20 @@
         idle > V.settings.autoLockMin * 60) V.lock();
     var saver = V.$('#saver');
     if (saver) saver.classList.toggle('hidden', !(V.settings.screensaver && parked && !V.locked && idle > 150));
+    if (V.settings.nightAuto) {
+      // Gece otomatiği: yalnızca 20:00 ve 07:00 geçişlerinde uygulanır, böylece elle seçim ezilmez.
+      var h = new Date().getHours(), nightNow = h >= 20 || h < 7;
+      if (V.lastNightAuto !== nightNow) {
+        V.lastNightAuto = nightNow;
+        V.setSetting('nightMode', nightNow);
+      }
+    }
     if (Date.now() - V.lastSave > 10000) V.saveCar();
   }
 
   V.init = function () {
     V.applySettings();
+    if (V.renderDock) V.renderDock();
     V.setTitle('Ana ekran');
     buildPad();
     bindLockSlider();

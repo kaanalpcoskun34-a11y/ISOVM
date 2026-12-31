@@ -7,6 +7,7 @@
 <link rel="icon" href="data:,">
 <title>Veritak OS 0.10</title>
 <link rel="stylesheet" href="css/veritak.css">
+<link rel="stylesheet" href="css/fx.css">
 </head>
 <body data-theme="dark" data-wall="0">
 
@@ -41,25 +42,14 @@
       <span class="sb-ico" data-icon="unlock" data-show="!carLocked"></span>
       <button class="sb-batt" data-open="energy" aria-label="Enerji">
         <span class="sb-batt-body"><i data-var="soc"></i></span>
-        <b data-bind="socT">82%</b><span class="sb-range" data-bind="range">392 km</span>
+        <b data-num="soc" data-fmt="pct">82%</b><span class="sb-range" data-bind="range">392 km</span>
       </button>
     </div>
   </header>
 
   <main class="screen">
-    <section id="home" class="home">
-      <aside class="dock" aria-label="Uygulamalar">
-        <button class="dock-item" data-open="nav"><span class="dock-ico" data-icon="nav" style="--c:#36c2ff"></span><span>Navigasyon</span></button>
-        <button class="dock-item" data-open="music"><span class="dock-ico" data-icon="music" style="--c:#ff7ab6"></span><span>Müzik</span></button>
-        <button class="dock-item" data-open="phone"><span class="dock-ico" data-icon="phone" style="--c:#3ddc97"></span><span>Telefon</span></button>
-        <button class="dock-item" data-open="climate"><span class="dock-ico" data-icon="climate" style="--c:#ff9f5a"></span><span>Klima</span></button>
-        <button class="dock-item" data-open="energy"><span class="dock-ico" data-icon="energy" style="--c:#3ddc97"></span><span>Enerji</span></button>
-        <button class="dock-item" data-open="car"><span class="dock-ico" data-icon="car" style="--c:#8fa6ff"></span><span>Araç</span></button>
-        <button class="dock-item" data-open="drive"><span class="dock-ico" data-icon="drive" style="--c:#ff5c8a"></span><span>Sürüş</span></button>
-        <button class="dock-item" data-open="camera"><span class="dock-ico" data-icon="camera" style="--c:#9aa4b8"></span><span>Kamera</span></button>
-        <button class="dock-item" data-open="settings"><span class="dock-ico" data-icon="settings" style="--c:#94a3b8"></span><span>Ayarlar</span></button>
-        <button class="dock-item" data-act="apps"><span class="dock-ico" data-icon="grid" style="--c:#64748b"></span><span>Tümü</span></button>
-      </aside>
+    <section id="home" class="home dock-alt">
+      <aside class="dock" id="dock" aria-label="Uygulama tepsisi"></aside>
 
       <div class="tiles">
         <article class="tile t-car" data-open="car">
@@ -91,7 +81,7 @@
           <div class="energy-row">
             <div class="ring">
               <svg viewBox="0 0 120 120"><circle class="ring-bg" cx="60" cy="60" r="54"/><circle class="ring-fg" cx="60" cy="60" r="54" data-var="soc"/></svg>
-              <b data-bind="socT">82%</b>
+              <b data-num="soc" data-fmt="pct">82%</b>
             </div>
             <div class="energy-info">
               <div><small>Tahmini menzil</small><b data-bind="range">392 km</b></div>
@@ -208,10 +198,12 @@
 
 <script src="js/icons.js"></script>
 <script src="js/kernel.js"></script>
+<script src="js/effects.js"></script>
 <script src="js/vehicle.js"></script>
 <script src="js/home.js"></script>
 <script src="js/apps-car.js"></script>
 <script src="js/apps-media.js"></script>
+<script src="js/apps-settings.js"></script>
 <script>
   // Simgeleri data-icon işaretli yerlere yerleştir, sonra çekirdeği başlat.
   document.querySelectorAll('[data-icon]').forEach(function (el) {

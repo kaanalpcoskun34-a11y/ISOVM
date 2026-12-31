@@ -20,7 +20,8 @@
     tires: { fl: 42.1, fr: 41.8, rl: 41.5, rr: 42.4 },
     service: { nextKm: 15000, filter: 76 },
     flags: { filterWarned: false, serviceWarned: false },
-    pos: { x: 5, y: 6 }, nav: null, navAlong: 0, demo: false, demoT: 6, parkWhenStopped: false
+    pos: { x: 5, y: 6 }, nav: null, navAlong: 0, demo: false, demoT: 6, parkWhenStopped: false,
+    cost: 0, front: { on: false, t: 0 }, laneT: 200, speedAlert: false
   };
   V.CAR_DEFAULT = DEF;
 
@@ -36,7 +37,7 @@
   var ACC = { sakin: 7, standard: 11, sport: 18 };
   var MODE_F = { sakin: 0.94, standard: 1, sport: 1.12 };
 
-  function warn(body) { V.toast({ title: 'Uyarı', body: body, icon: 'shield' }); return false; }
+  function warn(body) { V.toast({ title: 'Uyarı', body: body, icon: 'shield', sfx: 'warn' }); return false; }
 
   /* ---------- rota yardımcıları (harita birimi = km, Manhattan) ---------- */
   V.routeLen = function (pts) {
@@ -69,6 +70,7 @@
   M.setLock = function (on) {
     if (car.locked === on) return true;
     car.locked = on;
+    if (V.fx) V.fx.sfx(on ? 'lock' : 'unlock');
     V.notify(on ? 'Araç kilitlendi' : 'Araç kilidi açıldı',
       on ? 'Kapılar ve bagaj kilitli. Sentry ' + (car.sentry ? 'açık.' : 'kapalı.') : 'Kapılar açıldı.',
       { app: 'Araç', icon: on ? 'lock' : 'unlock' });
@@ -226,7 +228,7 @@
     if (total < 0.05) { V.notify('Zaten hedeftesiniz', dest.name, { app: 'Navigasyon', icon: 'pin' }); return true; }
     car.nav = { id: dest.id, name: dest.name, pts: pts, total: total, type: dest.type };
     car.navAlong = 0;
-    V.notify('Rota hazır', dest.name + ' · ' + V.fmt(total, 1) + ' km', { app: 'Navigasyon', icon: 'nav' });
+    V.notify('Rota hazır', dest.name + ' · ' + V.dist(total, 1), { app: 'Navigasyon', icon: 'nav' });
     return true;
   };
 
@@ -278,15 +280,45 @@
     if (car.valet && car.target > 30) car.target = 30;
     if (car.cruise && car.gear === 'D') car.target = car.cruiseSpeed;
 
+    // Trafik: önde yavaşlayan araç; takip mesafesi takip hızını ve frenleme sertliğini belirler
+    var tgt = car.target;
+    if (S.traffic && car.gear === 'D' && !car.parkBrake && car.speed > 45 && !car.front.on && Math.random() < 0.02 * dt) {
+      car.front = { on: true, t: V.rnd(6, 12) };
+      V.notify('Önde yavaşlayan araç', 'Takip mesafesi ' + S.followDist + ' sn · takip hızı ' +
+        V.fmt(V.speedNum(Math.min(car.target, 35 + S.followDist * 8)), 0) + ' ' + V.speedU(),
+        { app: 'Sürüş', icon: 'drive', silent: true });
+    }
+    if (car.front.on) {
+      car.front.t -= dt;
+      if (car.front.t <= 0) car.front.on = false;
+      tgt = Math.min(tgt, 35 + S.followDist * 8);
+    }
+
     // Hız dinamiği
     if (car.gear === 'D' && !car.parkBrake) {
-      if (car.speed < car.target) car.speed = Math.min(car.target, car.speed + (ACC[S.driveMode] || 11) * dt);
-      else if (car.speed > car.target) car.speed = Math.max(car.target, car.speed - (2 + S.regen * 1.6) * dt);
+      if (car.speed < tgt) car.speed = Math.min(tgt, car.speed + (ACC[S.driveMode] || 11) * dt);
+      else if (car.speed > tgt) car.speed = Math.max(tgt, car.speed - (2 + S.regen * 1.6) * (car.front.on ? 1.6 : 1) * dt);
     } else {
       car.speed = Math.max(0, car.speed - 30 * dt);
     }
     if (car.speed < 0.05) car.speed = 0;
     if (car.speed > 200) car.speed = 200;
+
+    // Hız uyarısı ve şerit takip bildirimi (sürüş ayarlarına bağlı)
+    if (S.speedWarn && car.speed > S.speedLimitWarn && !car.speedAlert) {
+      car.speedAlert = true;
+      V.notify('Hız uyarısı', 'Hız ' + Math.round(V.speedNum(car.speed)) + ' ' + V.speedU() + ', eşik ' +
+        Math.round(V.speedNum(S.speedLimitWarn)) + ' ' + V.speedU(), { app: 'Sürüş', icon: 'shield', sfx: 'warn' });
+    } else if (car.speed < S.speedLimitWarn - 10) {
+      car.speedAlert = false;
+    }
+    car.laneT -= dt;
+    if (car.laneT <= 0) {
+      car.laneT = V.rnd(180, 300);
+      if (S.laneAssist && car.speed > 60) {
+        V.notify('Şerit takip', 'Şerit çizgileri algılandı, araç şeridinde ortalandı.', { app: 'Sürüş', icon: 'drive', silent: true });
+      }
+    }
 
     // Mesafe ve rota
     var dKm = car.speed * dt / 3600;
@@ -307,6 +339,8 @@
       if (car.soc > 92) kw *= 0.5;
       car.charge.kw = kw;
       car.power = -kw;
+      var tariff = (S.offPeak && (now.getHours() >= 23 || now.getHours() < 7)) ? 2.4 : 4.8;
+      car.cost = (car.cost || 0) + kw * dt / 3600 * tariff;
       car.soc = Math.min(100, car.soc + kw * dt / 3600 / car.capKwh * 100);
       if (car.soc >= car.charge.target - 0.01) {
         car.charge.charging = false;
@@ -396,7 +430,7 @@
   function fracArc() { return (car.hvac.drvT - 16) / 12; }
   B.soc = function () { return car.soc; };
   B.socT = function () { return Math.round(car.soc) + '%'; };
-  B.range = function () { return Math.round(V.rangeKm()) + ' km'; };
+  B.range = function () { return V.dist(V.rangeKm(), 0); };
   B.outside = function () { return Math.round(car.outside) + '°'; };
   B.cabinT = function () { return Math.round(car.cabin) + '°'; };
   B.drvT = function () { return V.fmt(car.hvac.drvT, 1) + '°'; };
@@ -413,10 +447,11 @@
   B.seatDT = function () { return car.hvac.seatD ? 'S' + car.hvac.seatD : ''; };
   B.aqiT = function () { return car.hvac.recirc ? 'Çok iyi' : 'İyi'; };
   B.pmT = function () { return (car.hvac.recirc ? 2 : 4) + ' µg'; };
-  B.speed = function () { return Math.round(car.speed); };
-  B.targetT = function () { return car.cruise ? Math.round(car.cruiseSpeed) : Math.round(car.target); };
+  B.speed = function () { return car.speed; };
+  B.spdU = function () { return V.speedU(); };
+  B.targetT = function () { return Math.round(V.speedNum(car.cruise ? car.cruiseSpeed : car.target)); };
   B.gear = function () { return car.gear; };
-  B.odo = function () { return V.grp(car.odo) + ' km'; };
+  B.odo = function () { return V.grp(V.distNum(car.odo)) + ' ' + V.distU(); };
   B.lockT = function () { return car.locked ? 'Kilitli' : 'Açık'; };
   B.carLocked = function () { return car.locked; };
   B.sentryT = function () { return car.sentry ? 'Açık' : 'Kapalı'; };
@@ -435,7 +470,8 @@
   B.tireFR = function () { return V.fmt(car.tires.fr, 1) + ' psi'; };
   B.tireRL = function () { return V.fmt(car.tires.rl, 1) + ' psi'; };
   B.tireRR = function () { return V.fmt(car.tires.rr, 1) + ' psi'; };
-  B.tripT = function () { return V.fmt(car.tripKm, 1) + ' km'; };
+  B.tripT = function () { return V.dist(car.tripKm, 1); };
+  B.costT = function () { return '₺' + V.fmt(car.cost || 0, 2); };
   B.chargeT = function () {
     var c = car.charge;
     return c.charging ? 'Şarj ediliyor' : c.plugged ? 'Bağlı' : 'Bağlı değil';
@@ -452,22 +488,36 @@
   B.navDest = function () { return car.nav ? car.nav.name : 'Hedef seçin'; };
   B.navInfo = function () {
     var e = V.eta();
-    return e ? V.fmt(e.km, 1) + ' km kaldı' : 'Ev, iş veya şarj istasyonu';
+    return e ? V.dist(e.km, 1) + ' kaldı' : 'Ev, iş veya şarj istasyonu';
   };
   B.navEta = function () { var e = V.eta(); return e ? 'ETA ' + e.min + ' dk' : 'Rota yok'; };
 
   /* ---------- araç görseli (üstten görünüm) ---------- */
+  // Her çağrı kendi gradyan kimliklerini üretir; böylece aynı sayfadaki birden çok araç görseli çakışmaz.
+  var svgN = 0;
   V.carSvg = function (cls) {
+    var id = 'cs' + (++svgN);
     return '<svg class="car-svg ' + (cls || '') + '" viewBox="0 0 200 360" aria-label="Araç görünümü">' +
+      '<defs>' +
+        '<linearGradient id="' + id + 'b" x1="0" y1="0" x2="1" y2="0">' +
+          '<stop offset="0" style="stop-color:var(--car-c)"/><stop offset=".36" style="stop-color:var(--car-a)"/>' +
+          '<stop offset=".5" style="stop-color:var(--car-b)"/><stop offset=".64" style="stop-color:var(--car-a)"/>' +
+          '<stop offset="1" style="stop-color:var(--car-c)"/></linearGradient>' +
+        '<linearGradient id="' + id + 'g" x1="0" y1="0" x2="0" y2="1">' +
+          '<stop offset="0" stop-color="#9fd4ff" stop-opacity=".6"/><stop offset=".55" stop-color="#2a4166" stop-opacity=".72"/>' +
+          '<stop offset="1" stop-color="#0c1628" stop-opacity=".88"/></linearGradient>' +
+        '<radialGradient id="' + id + 's"><stop offset="0" stop-color="#000" stop-opacity=".7"/><stop offset="1" stop-color="#000" stop-opacity="0"/></radialGradient>' +
+      '</defs>' +
+      '<ellipse cx="100" cy="350" rx="98" ry="16" fill="url(#' + id + 's)"/>' +
       '<rect class="wheel" x="22" y="78" width="18" height="46" rx="6"/>' +
       '<rect class="wheel" x="160" y="78" width="18" height="46" rx="6"/>' +
       '<rect class="wheel" x="22" y="246" width="18" height="50" rx="6"/>' +
       '<rect class="wheel" x="160" y="246" width="18" height="50" rx="6"/>' +
-      '<path class="body" d="M100 12C136 12 150 46 152 92L154 298C154 332 134 346 100 348C66 346 46 332 46 298L48 92C50 46 64 12 100 12Z"/>' +
+      '<path class="body" style="fill:url(#' + id + 'b)" d="M100 12C136 12 150 46 152 92L154 298C154 332 134 346 100 348C66 346 46 332 46 298L48 92C50 46 64 12 100 12Z"/>' +
       '<path class="part" data-on="frunk" d="M70 40Q100 22 130 40L128 92L72 92Z"/>' +
-      '<path class="glass" d="M66 96Q100 80 134 96L128 146L72 146Z"/>' +
+      '<path class="glass" style="fill:url(#' + id + 'g)" d="M66 96Q100 80 134 96L128 146L72 146Z"/>' +
       '<rect class="cabin" x="72" y="146" width="56" height="110" rx="8"/>' +
-      '<path class="glass" d="M72 256L128 256L134 286Q100 296 66 286Z"/>' +
+      '<path class="glass" style="fill:url(#' + id + 'g)" d="M72 256L128 256L134 286Q100 296 66 286Z"/>' +
       '<path class="part" data-on="trunk" d="M70 296Q100 304 130 296L128 322Q100 330 72 322Z"/>' +
       '<rect class="door" data-on="doorFL" x="44" y="112" width="8" height="58" rx="3"/>' +
       '<rect class="door" data-on="doorRL" x="44" y="176" width="8" height="58" rx="3"/>' +

@@ -118,7 +118,7 @@
         var trips = c.trips.length ? c.trips.slice(0, 6).map(function (t) {
           var d = new Date(t.t);
           return '<div class="row"><div><b>' + V.DAYS_S[d.getDay()] + ' ' + V.hhmm(d) + '</b><small>' +
-            V.fmt(t.km, 1) + ' km · ' + t.dur + ' dk</small></div><div class="right"><b>' +
+            V.dist(t.km, 1) + ' · ' + t.dur + ' dk</small></div><div class="right"><b>' +
             V.fmt(t.eff / 10, 1) + ' kWh/100 km</b></div></div>';
         }).join('') : '<div class="empty">Henüz yolculuk kaydı yok. Sürüşü tamamlayıp P vitesine aldığınızda kayıt oluşur.</div>';
 
@@ -127,7 +127,7 @@
             '<section class="panel bat">' +
               '<div class="ring big-ring"><svg viewBox="0 0 120 120"><circle class="ring-bg" cx="60" cy="60" r="54"/>' +
                 '<circle class="ring-fg" cx="60" cy="60" r="54" data-var="soc"/></svg>' +
-                '<div class="ring-in"><b data-bind="socT"></b><small data-bind="kwhT"></small></div></div>' +
+                '<div class="ring-in"><b data-num="soc" data-fmt="pct"></b><small data-bind="kwhT"></small></div></div>' +
               '<div class="kpis">' +
                 '<div class="kpi"><small>Tahmini menzil</small><b data-bind="range"></b></div>' +
                 '<div class="kpi"><small>Anlık güç</small><b data-bind="powerT"></b></div>' +
@@ -303,8 +303,8 @@
           '<button class="btn ' + (c.demo ? 'danger' : 'primary') + '" data-a="demo">' + (c.demo ? 'Demo sürüşü durdur' : 'Demo sürüşü başlat') + '</button>') +
           '<div class="app-body grid-drive">' +
             '<section class="panel speed-panel">' +
-              '<div class="speed"><b data-bind="speed"></b><small>km/s</small></div>' +
-              '<div class="target"><span>Hedef</span> <b data-bind="targetT"></b> km/s' + (c.cruise ? ' · <span class="ok">Seyir aktif</span>' : '') + '</div>' +
+              '<div class="speed"><b data-num="speed" data-fmt="spd">0</b><small data-bind="spdU">km/s</small></div>' +
+              '<div class="target"><span>Hedef</span> <b data-bind="targetT"></b> <span data-bind="spdU">km/s</span>' + (c.cruise ? ' · <span class="ok">Seyir aktif</span>' : '') + '</div>' +
               '<div class="gears">' + gears + '</div>' +
               '<div class="adj"><button class="round" data-a="adj:-10">−10</button><button class="round" data-a="adj:-5">−5</button>' +
                 '<button class="round" data-a="adj:5">+5</button><button class="round" data-a="adj:10">+10</button></div>' +
