@@ -1,0 +1,34 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+    <string name="app_name">Gingerbread Tarayıcı</string>
+
+    <string name="url_hint">Adres veya arama</string>
+    <string name="go">Git</string>
+    <string name="back">Geri</string>
+    <string name="forward">İleri</string>
+    <string name="reload">Yenile</string>
+    <string name="stop">Durdur</string>
+    <string name="home">Ana</string>
+    <string name="menu">Menü</string>
+
+    <string name="menu_home">Ana sayfa</string>
+    <string name="menu_share">Sayfayı paylaş</string>
+    <string name="menu_copy_url">Adresi kopyala</string>
+    <string name="menu_zoom_in">Yakınlaştır</string>
+    <string name="menu_zoom_out">Uzaklaştır</string>
+    <string name="menu_clear_data">Geçmişi ve çerezleri temizle</string>
+
+    <string name="empty_address">Bir adres ya da arama yaz</string>
+    <string name="nothing_to_share">Paylaşılacak bir sayfa yok</string>
+    <string name="copied">Adres kopyalandı</string>
+    <string name="cleared">Geçmiş, önbellek ve çerezler temizlendi</string>
+    <string name="no_app_for_link">Bu bağlantıyı açacak uygulama yok</string>
+    <string name="download_started">İndirme başladı: %s</string>
+    <string name="download_failed">İndirme başlatılamadı. SD kart takılı mı?</string>
+
+    <string name="error_title">Sayfa açılamadı</string>
+    <string name="error_message">Sunucuya bağlanılamadı.</string>
+    <string name="ssl_title">Güvenli bağlantı kurulamadı</string>
+    <string name="ssl_message">Bu Android sürümü (2.3) modern HTTPS sertifikalarını ve TLS 1.2 bağlantılarını desteklemeyebilir. Sayfayı şifresiz (http) olarak açabilirsin; bu durumda bağlantı şifrelenmez.</string>
+    <string name="open_without_https">Şifresiz (http) olarak aç</string>
+</resources>
